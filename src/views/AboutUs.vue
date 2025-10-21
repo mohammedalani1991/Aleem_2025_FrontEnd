@@ -4,7 +4,7 @@
     <section class="bg-white dark:bg-gray-800">
       <div class="max-w-screen-xl mx-auto px-4 py-16 sm:px-6 lg:px-8 text-center">
         <h1 class="text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-5xl md:text-6xl">
-          {{ $t("About Aleem Platform") }}
+          {{ $t("About") }} {{ platformName || $t("Aleem Platform") }}
         </h1>
         <p class="mt-6 max-w-3xl mx-auto text-xl text-gray-600 dark:text-gray-300">
           {{ localizedAbout || $t("Empowering learners worldwide with quality education accessible to everyone, anytime, anywhere.") }}
@@ -141,7 +141,7 @@
           {{ $t("Ready to Start Your Learning Journey?") }}
         </h2>
         <p class="text-xl text-blue-100 mb-8">
-          {{ $t("Join thousands of students already learning on Aleem Platform") }}
+          {{ $t("Join thousands of students already learning on") }} {{ platformName || $t("Aleem Platform") }}
         </p>
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
           <router-link to="/courses"
@@ -201,6 +201,11 @@ export default {
       return locale.value === 'ar' && websiteSettings.value.arValues
         ? websiteSettings.value.arValues
         : websiteSettings.value.enValues || websiteSettings.value.arValues || '';
+    });
+
+    const platformName = computed(() => {
+      if (!websiteSettings.value) return '';
+      return locale.value === 'ar' ? websiteSettings.value.arName : websiteSettings.value.enName;
     });
 
     // Get localized field from team member
@@ -267,6 +272,7 @@ export default {
       localizedStory,
       localizedMission,
       localizedValues,
+      platformName,
       getLocalizedField,
       getInitials,
       getImageUrl

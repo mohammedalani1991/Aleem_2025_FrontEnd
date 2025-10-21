@@ -2,20 +2,20 @@
     <section
         class="bg-white dark:bg-gray-900 bg-[url('https://flowbite.s3.amazonaws.com/docs/jumbotron/hero-pattern.svg')] dark:bg-[url('https://flowbite.s3.amazonaws.com/docs/jumbotron/hero-pattern-dark.svg')]">
         <div class="py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16 z-10 relative">
-            <a href="#"
+            <router-link v-if="lastAddedCourse" :to="`/courses/${lastAddedCourse.id}`"
                 class="inline-flex justify-between items-center py-1 px-1 pe-4 mb-7 text-sm text-blue-700 bg-blue-100 rounded-full dark:bg-blue-900 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800">
                 <span class="text-xs bg-blue-600 rounded-full text-white px-4 py-1.5 me-3">{{ $t("New") }}</span>
-                <span class="text-sm font-medium">{{ $t("Jumbotron component was launched! See what's new") }}</span>
+                <span class="text-sm font-medium">{{ currentLocale === 'ar' ? lastAddedCourse.arName : lastAddedCourse.enName }}</span>
                 <svg class="w-2.5 h-2.5 ms-2 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
                     fill="none" viewBox="0 0 6 10">
                     <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="m1 9 4-4-4-4" />
                 </svg>
-            </a>
+            </router-link>
             <h1
-                class="mb-4 text-4xl 
+                class="mb-4 text-4xl
                 font-extrabold tracking-tight leading-none text-gray-900 md:text-5xl lg:text-6xl dark:text-white">
-                {{ $t("Aleem Platform") }}</h1>
+                {{ platformName }}</h1>
             <p class="mb-8 text-lg font-normal text-gray-500 lg:text-xl sm:px-16 lg:px-48 dark:text-gray-200">{{
                 $t("We invest in the people’s potential.") }}
             </p>
@@ -23,7 +23,7 @@
                 <label for="default-email" class="mb-2 text-sm font-medium text-gray-900 sr-only dark:text-white">
                     {{ $t("Email sign-up") }}
                 </label>
-                <div class="relative">
+                <!-- <div class="relative">
                     <div class="absolute inset-y-0 rtl:inset-x-0 start-0 flex items-center ps-3.5 pointer-events-none">
                         <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" aria-hidden="true"
                             xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 16">
@@ -39,7 +39,7 @@
                         class="text-white absolute end-2.5 bottom-2.5 bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
                         {{ $t("Sign up") }}
                     </button>
-                </div>
+                </div> -->
             </form>
         </div>
         <div
@@ -395,7 +395,7 @@
     <div class="py-8 px-4 mx-auto max-w-screen-xl sm:py-16 lg:px-6">
         <div class="max-w-screen-md mb-8 lg:mb-16">
             <h2 class="mb-4 text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white">
-                {{ $t("Why Choose Aleem Platform") }}
+                {{ $t("Why Choose") }} {{ platformName || $t("Aleem Platform") }}
             </h2>
             <p class="text-gray-500 sm:text-xl dark:text-gray-400">
                 {{ $t("Discover the features that make our platform the best choice for your learning journey") }}
@@ -632,8 +632,9 @@
         <div class="w-full max-w-screen-xl mx-auto p-4 md:py-8">
             <div class="sm:flex sm:items-center sm:justify-between">
                 <router-link to="/" class="flex items-center mb-4 sm:mb-0 space-x-3 rtl:space-x-reverse">
-                    <img src="../assets/logo.png" class="h-8" :alt="$t('Aleem Platform Logo')" />
-                    <span class="self-center text-2xl font-semibold whitespace-nowrap dark:text-white">{{ $t("Aleem") }}</span>
+                    <img v-if="websiteSettings?.smallLogo" :src="getImageUrl(websiteSettings.smallLogo)" class="h-8" :alt="platformName + ' Logo'" />
+                    <img v-else src="../assets/logo.png" class="h-8" :alt="$t('Aleem Platform Logo')" />
+                    <span class="self-center text-2xl font-semibold whitespace-nowrap dark:text-white">{{ platformName || $t("Aleem") }}</span>
                 </router-link>
                 <ul
                     class="flex flex-wrap items-center mb-6 text-sm font-medium text-gray-500 sm:mb-0 dark:text-gray-400">
@@ -653,7 +654,7 @@
             </div>
             <hr class="my-6 border-gray-200 sm:mx-auto dark:border-gray-700 lg:my-8" />
             <span class="block text-sm text-gray-500 sm:text-center dark:text-gray-400">
-                {{ $t("© 2025 Aleem Platform. All Rights Reserved.") }}
+                © 2025 {{ platformName || $t("Aleem Platform") }}. {{ $t("All Rights Reserved.") }}
             </span>
         </div>
     </footer>
@@ -680,7 +681,8 @@ export default {
       testimonials: [],
       partners: [],
       featuredCarouselInterval: null,
-      testimonialCarouselInterval: null
+      testimonialCarouselInterval: null,
+      websiteSettings: null
     }
   },
   computed: {
@@ -700,6 +702,17 @@ export default {
     },
     activePartners() {
       return this.partners.filter(p => p.isActive)
+    },
+    platformName() {
+      if (!this.websiteSettings) return this.$t("Aleem Platform")
+      return this.currentLocale === 'ar' ? this.websiteSettings.arName : this.websiteSettings.enName
+    },
+    lastAddedCourse() {
+      // Get the most recently added course (assuming courses are sorted by creation date)
+      if (this.courses.length === 0) return null
+      // Sort by id descending to get the latest course
+      const sortedCourses = [...this.courses].sort((a, b) => b.id - a.id)
+      return sortedCourses[0]
     }
   },
   methods: {
@@ -770,6 +783,19 @@ export default {
     this.currentLocale= localStorage.getItem('selectedLanguage') || 'en';
 
     try {
+        // Fetch website settings
+        try {
+          const settingsResponse = await api.getWebsiteSettings()
+          if (Array.isArray(settingsResponse.data) && settingsResponse.data.length > 0) {
+            this.websiteSettings = settingsResponse.data[0]
+          } else if (!Array.isArray(settingsResponse.data)) {
+            this.websiteSettings = settingsResponse.data
+          }
+        } catch (error) {
+          console.error('Error loading website settings:', error)
+          this.websiteSettings = null
+        }
+
         // Fetch courses and categories
         const response = await api.getCourses()
         const responseCategories = await api.getCategories()

@@ -65,6 +65,12 @@ const routes = [
     meta: { requiresAuth: false, title: 'Contact Us - ARID E-Learning' }
   },
   {
+    path: '/privacy',
+    name: 'Privacy',
+    component: () => import('../views/Privacy.vue'),
+    meta: { requiresAuth: false, title: 'Privacy Policy - ARID E-Learning' }
+  },
+  {
     path: '/team',
     name: 'Team',
     component: () => import('../views/TeamMembers.vue'),

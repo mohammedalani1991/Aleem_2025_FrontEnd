@@ -3,7 +3,7 @@
     <div class="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4">
       <!-- Logo and Title -->
       <router-link to="/" class="flex items-center space-x-3 rtl:space-x-reverse">
-        <img src="../assets/logo.png" class="h-8" alt="Aleem Platform Logo">
+        <img :src="logoUrl" class="h-8" :alt="platformName + ' Logo'" />
       </router-link>
 
       <!-- Right Side: Utility Area -->
@@ -61,7 +61,7 @@
           <!-- Dropdown menu -->
           <div
             v-show="isUserMenuOpen"
-            class="absolute right-0 z-50 mt-2 w-48 bg-white divide-y divide-gray-100 rounded-lg shadow dark:bg-gray-700 dark:divide-gray-600"
+            class="absolute right-0 rtl:right-auto rtl:left-0 z-50 mt-2 w-48 bg-white divide-y divide-gray-100 rounded-lg shadow dark:bg-gray-700 dark:divide-gray-600"
             id="user-dropdown"
           >
             <div class="px-4 py-3">
@@ -158,6 +158,13 @@
               {{ $t("Contact") }}
             </router-link>
           </li>
+          <li v-if="isAdmin && userLoggedIn">
+            <router-link to="/admin/dashboard"
+              class="block py-2 px-3 text-white bg-blue-600 rounded md:bg-transparent md:text-blue-600 hover:bg-blue-700 md:hover:bg-transparent md:hover:text-blue-700 md:p-0 md:dark:text-blue-500 md:dark:hover:text-blue-400 dark:bg-blue-600 dark:hover:bg-blue-700 md:dark:bg-transparent md:dark:hover:bg-transparent font-semibold"
+              :class="{'!text-blue-700 md:!text-blue-700 dark:!text-blue-400': $route.path.startsWith('/admin')}">
+              {{ $t("Admin Dashboard") }}
+            </router-link>
+          </li>
 
           <!-- Mobile-only authentication links -->
           <template v-if="!userLoggedIn">
@@ -220,12 +227,15 @@
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { isLoggedIn, logout, hasRole } from '@/services/authService';
 import { useRouter } from 'vue-router';
 import { useDarkMode } from '@/composables/useDarkMode';
 import LanguageSwitcher from './LanguageSwitcher.vue';
-import jwtDecode from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
+import api from '@/services/api';
+import { getImageUrl } from '@/utils/imageHelper';
+import { useI18n } from 'vue-i18n';
 
 export default {
   name: 'NavBar',
@@ -235,6 +245,7 @@ export default {
   setup() {
     const router = useRouter();
     const { isDark, toggleDarkMode } = useDarkMode();
+    const { locale } = useI18n();
     const userLoggedIn = ref(isLoggedIn());
     const isUserMenuOpen = ref(false);
     const isMobileMenuOpen = ref(false);
@@ -245,15 +256,33 @@ export default {
     const userInitials = ref('U');
     const isAdmin = ref(false);
 
+    // Website settings
+    const websiteSettings = ref(null);
+
+    // Computed property for logo
+    const logoUrl = computed(() => {
+      if (!websiteSettings.value?.smallLogo) return require('@/assets/logo.png');
+      return getImageUrl(websiteSettings.value.smallLogo);
+    });
+
+    // Computed property for platform name
+    const platformName = computed(() => {
+      if (!websiteSettings.value) return 'Aleem Platform';
+      return locale.value === 'ar' ? websiteSettings.value.arName : websiteSettings.value.enName;
+    });
+
     // Update login state and user data
     const updateLoginState = () => {
+      console.log('🔄 NavBar: updateLoginState called');
       userLoggedIn.value = isLoggedIn();
+      console.log('👤 NavBar: User logged in?', userLoggedIn.value);
 
       if (userLoggedIn.value) {
         const token = localStorage.getItem('token');
         if (token) {
           try {
             const decoded = jwtDecode(token);
+            console.log('🔐 NavBar: Decoded token:', decoded);
 
             // Extract user name
             const name = decoded.name ||
@@ -277,12 +306,20 @@ export default {
               userInitials.value = nameParts[0][0].toUpperCase();
             }
 
-            // Check if user is admin
-            isAdmin.value = hasRole('Admins');
+            // Check if user is admin - try multiple role name variations
+            const adminCheck = hasRole('Admins') || hasRole('Admin') || hasRole('admin') || hasRole('admins') || hasRole('Administrator');
+            isAdmin.value = adminCheck;
+
+            console.log('👑 NavBar: Is Admin?', isAdmin.value);
+            console.log('📋 NavBar: hasRole function calls completed');
           } catch (error) {
-            console.error('Error decoding token:', error);
+            console.error('❌ NavBar: Error decoding token:', error);
           }
         }
+      } else {
+        // Reset admin state when logged out
+        isAdmin.value = false;
+        console.log('🚪 NavBar: User logged out, isAdmin set to false');
       }
     };
 
@@ -306,8 +343,23 @@ export default {
       }
     };
 
+    // Fetch website settings
+    const fetchWebsiteSettings = async () => {
+      try {
+        const response = await api.getWebsiteSettings();
+        if (Array.isArray(response.data) && response.data.length > 0) {
+          websiteSettings.value = response.data[0];
+        } else if (!Array.isArray(response.data)) {
+          websiteSettings.value = response.data;
+        }
+      } catch (error) {
+        console.error('Error fetching website settings:', error);
+      }
+    };
+
     onMounted(() => {
       updateLoginState();
+      fetchWebsiteSettings();
 
       // Listen for storage events (login/logout in other tabs)
       window.addEventListener('storage', updateLoginState);
@@ -347,6 +399,8 @@ export default {
       userEmail,
       userInitials,
       isAdmin,
+      logoUrl,
+      platformName,
     };
   },
 };

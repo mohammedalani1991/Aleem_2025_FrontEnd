@@ -109,28 +109,38 @@ const isLoggedIn = () => {
 // Get all user roles from token (returns array)
 const getUserRoles = () => {
   const token = getToken();
+  console.log('🔑 getUserRoles: Token exists?', !!token);
   if (token) {
     try {
       const decodedToken = jwtDecode(token);
+      console.log('🔓 getUserRoles: Full decoded token:', decodedToken);
 
       // Try multiple possible role claim names
       const roles = decodedToken.role
         || decodedToken['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
         || decodedToken['Role']
-        || decodedToken['roles'];
+        || decodedToken['roles']
+        || decodedToken['Roles'];
+
+      console.log('🎭 getUserRoles: Found roles value:', roles);
+      console.log('🎭 getUserRoles: All token keys:', Object.keys(decodedToken));
 
       // Always return an array
       if (Array.isArray(roles)) {
+        console.log('✅ getUserRoles: Returning array of roles:', roles);
         return roles;
       } else if (roles) {
+        console.log('✅ getUserRoles: Returning single role as array:', [roles]);
         return [roles];
       }
+      console.log('⚠️ getUserRoles: No roles found, returning empty array');
       return [];
     } catch (e) {
-      console.error('Error decoding token for roles:', e);
+      console.error('❌ getUserRoles: Error decoding token:', e);
       return [];
     }
   }
+  console.log('⚠️ getUserRoles: No token found, returning empty array');
   return [];
 };
 
